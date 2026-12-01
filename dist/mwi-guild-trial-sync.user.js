@@ -2,7 +2,7 @@
 // @name         MWI 公会试炼资料同步助手
 // @name:en      TMD-guild-trial-sync
 // @namespace    https://greasyfork.org/users/1466859-adudu
-// @version      0.6.35
+// @version      0.6.36
 // @description  MWI 公会通用（TMD / Wandering ICarus）：自动同步成员名单、本周试炼、怪物面板、全部配装、技能与光环，并高亮最新战斗分工。
 // @description:en  MWI guild sync for TMD and Wandering ICarus: roster, weekly trials, monster panels, loadouts, abilities, auras, and the latest combat assignment.
 // @author       adudu
@@ -1705,6 +1705,12 @@
     "/achievements/total_level_250", "/achievements/total_level_500", "/achievements/transmute_philosophers_stone",
     "/achievements/woodcut_arcane_tree",
   ]);
+  // Guild buildings that raise a skill level (+2 per building level).
+  const CAPTURE_GUILD_SKILL_BUILDING_HRIDS = new Set([
+    "/guild_buildings/archery_range", "/guild_buildings/armory", "/guild_buildings/brewery", "/guild_buildings/dairy_barn", "/guild_buildings/dining_room", "/guild_buildings/dojo", "/guild_buildings/forge",
+    "/guild_buildings/garden", "/guild_buildings/gym", "/guild_buildings/kitchen", "/guild_buildings/laboratory", "/guild_buildings/library",
+    "/guild_buildings/log_shed", "/guild_buildings/mystical_study", "/guild_buildings/observatory", "/guild_buildings/sewing_parlor", "/guild_buildings/workshop",
+  ]);
   const CAPTURE_SHRINE_HRIDS = Object.freeze({
     "/guild_shrines/force": "/shrines/force", "/guild_shrines/tempo": "/shrines/tempo",
     "/guild_shrines/spirit": "/shrines/spirit", "/guild_shrines/scholar": "/shrines/scholar",
@@ -1830,8 +1836,9 @@
   };
   const captureGuildBuildingLevels = (value) => Object.fromEntries(captureEntries(value).flatMap(([mapKey, raw]) => {
     const row = captureObject(raw);
-    const hrid = CAPTURE_SHRINE_HRIDS[captureText(row.shrineHrid ?? row.hrid ?? mapKey)]
-      ?? CAPTURE_SHRINE_HRIDS[captureText(mapKey)];
+    const key = captureText(row.shrineHrid ?? row.buildingHrid ?? row.hrid ?? mapKey);
+    const hrid = CAPTURE_SHRINE_HRIDS[key] ?? CAPTURE_SHRINE_HRIDS[captureText(mapKey)]
+      ?? [key, captureText(mapKey)].find((candidate) => CAPTURE_GUILD_SKILL_BUILDING_HRIDS.has(candidate));
     const level = captureBoundedInteger(row.level ?? raw, 20);
     return hrid && level != null ? [[hrid, level]] : [];
   }));
